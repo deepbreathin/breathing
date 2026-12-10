@@ -14,26 +14,27 @@
   :root { --v: 0; --c1:#ffb38a; --c2:#ff7e9d; --c3:#ffd6a5; --bg1:#2a1b3d; --bg2:#1a1330; }
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   html, body { height: 100%; overflow: hidden; background: var(--bg2); touch-action: none; user-select: none; -webkit-user-select: none; }
-  .scene { position: fixed; inset: 0; display: none; overflow: hidden; }
+  :root { --W: 100vw; --H: 100vh; --m: 1vmin; }
+  .scene { position: fixed; top: 0; left: 0; width: var(--W); height: var(--H); display: none; overflow: hidden; }
   .scene.on { display: block; }
   body.paused .scene { filter: saturate(.35) brightness(.55); transition: filter 1.2s ease; }
   .scene { transition: filter 1.2s ease; }
 
   /* 1 — Orb */
   #orb { background: radial-gradient(120% 90% at 50% 40%, var(--bg1), var(--bg2)); }
-  #orb .ring { position: absolute; left: 50%; top: 50%; width: 62vmin; height: 62vmin; border-radius: 50%;
+  #orb .ring { position: absolute; left: 50%; top: 50%; width: calc(var(--m) * 62); height: calc(var(--m) * 62); border-radius: 50%;
     transform: translate(-50%,-50%); border: 1.5px solid color-mix(in srgb, var(--c3) 35%, transparent); }
-  #orb .glow { position: absolute; left: 50%; top: 50%; width: 78vmin; height: 78vmin; border-radius: 50%;
+  #orb .glow { position: absolute; left: 50%; top: 50%; width: calc(var(--m) * 78); height: calc(var(--m) * 78); border-radius: 50%;
     transform: translate(-50%,-50%) scale(calc(.42 + .58 * var(--v)));
     background: radial-gradient(circle, color-mix(in srgb, var(--c2) 45%, transparent) 0%, transparent 68%);
     filter: blur(30px); opacity: calc(.5 + .5 * var(--v)); }
-  #orb .ball { position: absolute; left: 50%; top: 50%; width: 62vmin; height: 62vmin; border-radius: 50%;
+  #orb .ball { position: absolute; left: 50%; top: 50%; width: calc(var(--m) * 62); height: calc(var(--m) * 62); border-radius: 50%;
     transform: translate(-50%,-50%) scale(calc(.4 + .6 * var(--v)));
     background: radial-gradient(circle at 36% 30%, var(--c3), var(--c1) 45%, var(--c2) 100%);
     box-shadow: 0 0 80px color-mix(in srgb, var(--c2) 55%, transparent), inset 0 -20px 60px color-mix(in srgb, var(--bg2) 30%, transparent); }
 
   /* faint full-screen toggle, bottom right */
-  #fs { position: fixed; right: calc(10px + env(safe-area-inset-right)); bottom: calc(10px + env(safe-area-inset-bottom));
+  #fs { position: fixed; left: calc(var(--W) - 58px - env(safe-area-inset-right)); top: calc(var(--H) - 58px - env(safe-area-inset-bottom));
     width: 48px; height: 48px; display: grid; place-items: center; background: none; border: 0; padding: 0;
     color: #fff; opacity: .16; transition: opacity .6s ease; cursor: pointer; z-index: 5; }
   #fs:hover, #fs:focus-visible { opacity: .45; outline: none; }
@@ -80,6 +81,17 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+
+// size everything from the screen we can actually see (fixes folding, rotating and leaving full screen)
+function fit() {
+  const vv = window.visualViewport, w = Math.round(vv ? vv.width : innerWidth), h = Math.round(vv ? vv.height : innerHeight);
+  root.setProperty('--W', w + 'px'); root.setProperty('--H', h + 'px'); root.setProperty('--m', Math.min(w, h) / 100 + 'px');
+}
+fit();
+addEventListener('resize', fit);
+addEventListener('orientationchange', () => setTimeout(fit, 300));
+window.visualViewport && visualViewport.addEventListener('resize', fit);
+['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, () => { fit(); setTimeout(fit, 300); }));
 
 // full-screen toggle (hidden where the browser can't go full screen)
 const fs = document.getElementById('fs'), de = document.documentElement;

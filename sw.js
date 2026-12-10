@@ -1,5 +1,5 @@
 // Network first, so updates show straight away; the cache is only for offline.
-const C = 'breathe-v5';
+const C = 'breathe-v6';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(C).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))));
