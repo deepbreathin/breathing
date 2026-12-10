@@ -37,12 +37,15 @@
   #fs { position: fixed; left: calc(var(--W) - 58px - env(safe-area-inset-right)); top: calc(var(--H) - 58px - env(safe-area-inset-bottom));
     width: 48px; height: 48px; display: grid; place-items: center; background: none; border: 0; padding: 0;
     color: #fff; opacity: .16; transition: opacity .6s ease; cursor: pointer; z-index: 5; }
-  #fs:hover, #fs:focus-visible { opacity: .45; outline: none; }
+  #fs:focus { outline: none; }
+  @media (hover: hover) { #fs:hover { opacity: .45; } }
+  body.full #fs { opacity: .05; }
+  @media (hover: hover) { body.full #fs:hover { opacity: .25; } }
   #fs svg { width: 18px; height: 18px; }
   #fs .exit { display: none; }
   body.full #fs .enter { display: none; }
   body.full #fs .exit { display: block; }
-  body.paused #fs { opacity: .3; }
+  body.paused:not(.full) #fs { opacity: .3; }
 </style>
 </head>
 <body>
