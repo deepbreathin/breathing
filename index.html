@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#1a1330">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Breathe</title>
+<style>
+  :root { --v: 0; --c1:#ffb38a; --c2:#ff7e9d; --c3:#ffd6a5; --bg1:#2a1b3d; --bg2:#1a1330; }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; background: var(--bg2); touch-action: none; user-select: none; -webkit-user-select: none; }
+  .scene { position: fixed; inset: 0; display: none; overflow: hidden; }
+  .scene.on { display: block; }
+  body.paused .scene { filter: saturate(.35) brightness(.55); transition: filter 1.2s ease; }
+  .scene { transition: filter 1.2s ease; }
+
+  /* 1 — Orb */
+  #orb { background: radial-gradient(120% 90% at 50% 40%, var(--bg1), var(--bg2)); }
+  #orb .ring { position: absolute; left: 50%; top: 50%; width: 78vmin; height: 78vmin; border-radius: 50%;
+    transform: translate(-50%,-50%); border: 1px solid color-mix(in srgb, var(--c1) 22%, transparent); }
+  #orb .glow { position: absolute; left: 50%; top: 50%; width: 78vmin; height: 78vmin; border-radius: 50%;
+    transform: translate(-50%,-50%) scale(calc(.42 + .58 * var(--v)));
+    background: radial-gradient(circle, color-mix(in srgb, var(--c2) 45%, transparent) 0%, transparent 68%);
+    filter: blur(30px); opacity: calc(.5 + .5 * var(--v)); }
+  #orb .ball { position: absolute; left: 50%; top: 50%; width: 62vmin; height: 62vmin; border-radius: 50%;
+    transform: translate(-50%,-50%) scale(calc(.4 + .6 * var(--v)));
+    background: radial-gradient(circle at 36% 30%, var(--c3), var(--c1) 45%, var(--c2) 100%);
+    box-shadow: 0 0 80px color-mix(in srgb, var(--c2) 55%, transparent), inset 0 -20px 60px color-mix(in srgb, var(--bg2) 30%, transparent); }
+
+</style>
+</head>
+<body>
+
+<div class="scene on" id="orb"><div class="ring"></div><div class="glow"></div><div class="ball"></div></div>
+
+
+
+<script>
+const IN = 4, OUT = 6, CYCLE = IN + OUT, FADE = 1.3; // seconds
+const C = {
+  in:  { c1:'#ffb38a', c2:'#ff7e9d', c3:'#ffe2c4', bg1:'#3a2348', bg2:'#1c1230' },
+  out: { c1:'#9fb4ff', c2:'#7a6cff', c3:'#dfe6ff', bg1:'#18224a', bg2:'#0b0f26' },
+};
+const hex = h => [1,3,5].map(i => parseInt(h.slice(i, i+2), 16));
+const mix = (a, b, t) => { const A = hex(a), B = hex(b); return `rgb(${A.map((x,i)=>Math.round(x+(B[i]-x)*t)).join(',')})`; };
+const ease = x => (1 - Math.cos(Math.PI * Math.min(1, Math.max(0, x)))) / 2;
+const root = document.documentElement.style;
+const meta = document.querySelector('meta[name=theme-color]');
+const Q = new URLSearchParams(location.search);
+let start = performance.now(), paused = false, pausedAt = 0;
+
+function frame(now) {
+  if (Q.has('t')) now = start + Q.get('t') * 1000;
+  const t = ((paused ? pausedAt : now) - start) / 1000 % CYCLE;
+  let v, m; // v = fullness 0..1, m = 0 breathing-in colours, 1 breathing-out colours
+  if (t < IN) { v = ease(t / IN);             m = 1 - ease(t / FADE); }
+  else        { v = 1 - ease((t - IN) / OUT); m = ease((t - IN) / FADE); }
+  root.setProperty('--v', v.toFixed(4));
+  for (const k in C.in) root.setProperty('--' + k, mix(C.in[k], C.out[k], m));
+  meta.content = mix(C.in.bg2, C.out.bg2, m);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// tap = pause / resume (resumes at the start of a breath in)
+addEventListener('click', togglePause);
+addEventListener('keydown', e => e.key === ' ' && togglePause());
+function togglePause() {
+  paused = !paused;
+  if (paused) pausedAt = performance.now(); else start = performance.now();
+  document.body.classList.toggle('paused', paused);
+  lock();
+}
+
+// keep the screen awake while breathing
+let wl = null;
+async function lock() {
+  try {
+    if (!paused && !wl && 'wakeLock' in navigator) { wl = await navigator.wakeLock.request('screen'); wl.addEventListener('release', () => wl = null); }
+    if (paused && wl) { wl.release(); wl = null; }
+  } catch {}
+}
+lock();
+document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && lock());
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
