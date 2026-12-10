@@ -32,6 +32,16 @@
     background: radial-gradient(circle at 36% 30%, var(--c3), var(--c1) 45%, var(--c2) 100%);
     box-shadow: 0 0 80px color-mix(in srgb, var(--c2) 55%, transparent), inset 0 -20px 60px color-mix(in srgb, var(--bg2) 30%, transparent); }
 
+  /* faint full-screen toggle, bottom right */
+  #fs { position: fixed; right: calc(10px + env(safe-area-inset-right)); bottom: calc(10px + env(safe-area-inset-bottom));
+    width: 48px; height: 48px; display: grid; place-items: center; background: none; border: 0; padding: 0;
+    color: #fff; opacity: .16; transition: opacity .6s ease; cursor: pointer; z-index: 5; }
+  #fs:hover, #fs:focus-visible { opacity: .45; outline: none; }
+  #fs svg { width: 18px; height: 18px; }
+  #fs .exit { display: none; }
+  body.full #fs .enter { display: none; }
+  body.full #fs .exit { display: block; }
+  body.paused #fs { opacity: .3; }
 </style>
 </head>
 <body>
@@ -40,6 +50,10 @@
 
 
 
+<button id="fs" aria-label="Full screen">
+  <svg class="enter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+  <svg class="exit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>
+</button>
 <script>
 const IN = 4, OUT = 6, CYCLE = IN + OUT, FADE = 1.3; // seconds
 const C = {
@@ -66,6 +80,20 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+
+// full-screen toggle (hidden where the browser can't go full screen)
+const fs = document.getElementById('fs'), de = document.documentElement;
+const canFs = de.requestFullscreen || de.webkitRequestFullscreen;
+if (!canFs || matchMedia('(display-mode: fullscreen)').matches) fs.style.display = 'none';
+fs.addEventListener('click', e => {
+  e.stopPropagation();
+  const isFull = document.fullscreenElement || document.webkitFullscreenElement;
+  if (isFull) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+  else Promise.resolve((de.requestFullscreen || de.webkitRequestFullscreen).call(de, { navigationUI: 'hide' })).catch(err => console.warn('fullscreen refused:', err.message));
+});
+const onFs = () => document.body.classList.toggle('full', !!(document.fullscreenElement || document.webkitFullscreenElement));
+document.addEventListener('fullscreenchange', onFs);
+document.addEventListener('webkitfullscreenchange', onFs);
 
 // tap = pause / resume (resumes at the start of a breath in)
 addEventListener('click', togglePause);
